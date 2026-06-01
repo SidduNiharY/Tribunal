@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tribunal — Agent Debate Portal
 
-## Getting Started
+Local dashboard where **Claude, Codex, and Gemini** debate a prompt and return a unified verdict
+showing what they **agree** on, where they **disagree**, and **why**. Runs the three native CLIs on
+your existing subscriptions — **no API keys**.
 
-First, run the development server:
+## How a debate works
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+R1 independent   → each agent answers the prompt alone (parallel)
+R2 rebuttal      → each agent sees the others, says where it agrees/disagrees & why, revises
+R3 verdict draft → each agent proposes its own agreements/disagreements report
+MERGE            → one model (default Claude, switchable) merges the drafts into ONE verdict
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Prerequisites
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `claude`, `codex`, `gemini` CLIs installed and **logged in**.
+- Node 20+.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Run
 
-## Learn More
+```bash
+npm install
+npm run dev        # http://localhost:4242
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Test (no quota cost — the CLIs are mocked)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Live smoke test (spends quota — Claude is called ~4×, drawing on your 5-hour window)
 
-## Deploy on Vercel
+1. `npm run dev`, open http://localhost:4242.
+2. Pick **Research**, type: *"Is SQLite a good fit for a single-user desktop app?"*
+3. Click **Debate**. Watch R1 → R2 → R3 fill the three columns, then the Verdict populate in the dock.
+4. Confirm a JSON file appears in `debates/`, and that **history ▾** can reopen it.
+5. If a column shows "unavailable", re-check that CLI's login (`claude`, `codex login status`, `gemini`).
+   The debate continues with the remaining agents as long as at least two succeed.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+> **First live run:** the stream-json output shapes can vary by CLI version. If a column streams nothing
+> but still completes, capture one sample (see `docs/superpowers/plans/...` Task 4) and adjust the field
+> paths in `lib/adapters/parse.ts` (`extractClaude` / `extractGemini` / `cleanCodex`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Config
+
+- `DEBATE_TIMEOUT_MS` in `.env.local` (default `180000` = 3 min per CLI call).
+- Per-agent models + the synthesizer are chosen in the header dropdowns.
+
+## Architecture
+
+| Layer | Files |
+|---|---|
+| CLI adapters (spawn + parse) | `lib/adapters/{claude,codex,gemini,parse,run}.ts` |
+| Orchestrator (R1→R2→R3→merge) | `lib/orchestrator.ts` |
+| Verdict parsing / storage | `lib/verdict.ts`, `lib/storage.ts` |
+| SSE route + real wiring | `app/api/debate/route.ts`, `lib/realAgents.ts` |
+| Arena UI | `app/page.tsx`, `components/*` |
+
+Design spec and implementation plan live in `docs/superpowers/`.
