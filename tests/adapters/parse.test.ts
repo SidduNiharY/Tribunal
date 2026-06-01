@@ -24,12 +24,20 @@ describe("extractClaude", () => {
     });
     expect(extractClaude(line)).toBe("Hello");
   });
-  it("pulls text from a full assistant message", () => {
+  it("ignores the consolidated assistant message (deltas already cover it)", () => {
     const line = JSON.stringify({
       type: "assistant",
-      message: { content: [{ type: "text", text: "Hi there" }] },
+      message: { content: [{ type: "text", text: "dup" }] },
     });
-    expect(extractClaude(line)).toBe("Hi there");
+    expect(extractClaude(line)).toBe("");
+  });
+  it("does not double text across deltas + final assistant message", () => {
+    const lines = [
+      JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { text: '{"a":' } } }),
+      JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { text: "1}" } } }),
+      JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: '{"a":1}' }] } }),
+    ];
+    expect(lines.map(extractClaude).join("")).toBe('{"a":1}');
   });
   it("ignores non-text events", () => {
     expect(extractClaude(JSON.stringify({ type: "system", subtype: "init" }))).toBe("");

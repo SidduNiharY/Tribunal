@@ -27,12 +27,9 @@ export function extractClaude(line: string): string {
     return o.event.delta?.text ?? "";
   }
   if (o.type === "content_block_delta") return o.delta?.text ?? "";
-  if (o.type === "assistant" && Array.isArray(o.message?.content)) {
-    return o.message.content
-      .filter((c: any) => c.type === "text")
-      .map((c: any) => c.text)
-      .join("");
-  }
+  // With --include-partial-messages, Claude also emits a final consolidated
+  // "assistant" message that repeats the streamed deltas. Ignore it — counting it
+  // too would double the text and corrupt the JSON verdict produced at merge.
   return "";
 }
 
