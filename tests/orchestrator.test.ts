@@ -71,4 +71,30 @@ describe("runDebate", () => {
     ).rejects.toThrow(/at least 2/i);
     expect(mergeFn).not.toHaveBeenCalled();
   });
+
+  it("retries a transient failure once, then succeeds", async () => {
+    const { emit } = collect();
+    const mergeFn = vi.fn().mockResolvedValue({ agreements: [], disagreements: [], bottomLine: "ok" });
+    let codexR2 = 0;
+    const runAgent: RunAgentFn = async ({ agent, round, onDelta }) => {
+      if (agent === "codex" && round === 2) {
+        codexR2++;
+        if (codexR2 === 1) throw new Error("transient blip");
+      }
+      const t = `${agent}-r${round}`;
+      onDelta(t);
+      return t;
+    };
+    const rec = await runDebate({
+      prompt: "Q",
+      mode: "research",
+      models: { synthesizer: "claude" },
+      timeoutMs: 1000,
+      runAgent,
+      mergeFn,
+      emit,
+    });
+    expect(codexR2).toBe(2); // failed once, retried, succeeded
+    expect(rec.survivors).toContain("codex");
+  });
 });

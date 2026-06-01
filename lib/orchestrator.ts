@@ -40,6 +40,20 @@ export interface RunDebateOptions {
   emit: (e: StreamEvent) => void;
 }
 
+/** Run `fn`, retrying once after a short backoff — covers transient CLI/API blips. */
+async function attempt<T>(fn: () => Promise<T>, retries = 1, delayMs = 1000): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = e;
+      if (i < retries) await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw lastErr;
+}
+
 async function runPhase(
   round: RoundId,
   agents: AgentId[],
@@ -52,17 +66,20 @@ async function runPhase(
     agents.map(async (agent) => {
       o.emit({ type: "status", agent, status: "streaming" });
       try {
-        const text = await o.runAgent({
-          agent,
-          round,
-          prompt: promptFor(agent),
-          model: (o.models as any)[agent],
-          timeoutMs: o.timeoutMs,
-          onDelta: (t) => o.emit({ type: "delta", agent, round, text: t }),
-        });
+        const text = await attempt(() =>
+          o.runAgent({
+            agent,
+            round,
+            prompt: promptFor(agent),
+            model: (o.models as any)[agent],
+            timeoutMs: o.timeoutMs,
+            onDelta: (t) => o.emit({ type: "delta", agent, round, text: t }),
+          })
+        );
         results[agent] = text;
         o.emit({ type: "status", agent, status: "done" });
       } catch (err: any) {
+        console.error(`[debate] ${agent} round ${round} failed:`, err?.message ?? err);
         o.emit({ type: "status", agent, status: "unavailable" });
         o.emit({ type: "error", agent, message: err?.message ?? "failed" });
       }
@@ -113,15 +130,17 @@ export async function runDebate(o: RunDebateOptions): Promise<DebateRecord> {
   // MERGE
   const drafts = Object.fromEntries(draftAgents.map((a) => [a, r3[a]!]));
   o.emit({ type: "status", agent: o.models.synthesizer, status: "thinking" });
-  const verdict = await o.mergeFn({
-    prompt: o.prompt,
-    survivors: draftAgents,
-    drafts,
-    synthesizer: o.models.synthesizer,
-    model: (o.models as any)[o.models.synthesizer],
-    timeoutMs: o.timeoutMs,
-    onDelta: () => {},
-  });
+  const verdict = await attempt(() =>
+    o.mergeFn({
+      prompt: o.prompt,
+      survivors: draftAgents,
+      drafts,
+      synthesizer: o.models.synthesizer,
+      model: (o.models as any)[o.models.synthesizer],
+      timeoutMs: o.timeoutMs,
+      onDelta: () => {},
+    })
+  );
   o.emit({ type: "verdict", verdict });
 
   const record: DebateRecord = {

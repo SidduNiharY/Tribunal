@@ -22,11 +22,13 @@ export function runCli(opts: RunCliOptions): Promise<string> {
   const spawnFn: SpawnLike = opts.spawnFn ?? defaultSpawn;
   const parse = opts.createParser();
   let full = "";
+  let stderr = "";
+  const tail = () => (stderr.trim() ? `: ${stderr.trim().slice(-300)}` : "");
   return new Promise<string>((resolve, reject) => {
     const child = spawnFn(opts.command, opts.args);
     const timer = setTimeout(() => {
       child.kill("SIGTERM");
-      reject(new Error(`timeout after ${opts.timeoutMs}ms`));
+      reject(new Error(`${opts.command} timed out after ${opts.timeoutMs}ms${tail()}`));
     }, opts.timeoutMs);
 
     child.stdout.on("data", (chunk) => {
@@ -35,6 +37,9 @@ export function runCli(opts: RunCliOptions): Promise<string> {
         opts.onDelta(text);
       }
     });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString();
+    });
     child.on("error", (err) => {
       clearTimeout(timer);
       reject(err);
@@ -42,7 +47,7 @@ export function runCli(opts: RunCliOptions): Promise<string> {
     child.on("close", (code) => {
       clearTimeout(timer);
       if (code === 0 || code === null) resolve(full);
-      else reject(new Error(`${opts.command} exited with code ${code}`));
+      else reject(new Error(`${opts.command} exited with code ${code}${tail()}`));
     });
   });
 }

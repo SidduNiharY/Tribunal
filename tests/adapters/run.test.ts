@@ -72,7 +72,7 @@ describe("runCli", () => {
         onDelta: () => {},
         spawnFn: fakeSpawn(["x"], 0, 50),
       })
-    ).rejects.toThrow(/timeout/i);
+    ).rejects.toThrow(/timed out/i);
   });
 });
 
