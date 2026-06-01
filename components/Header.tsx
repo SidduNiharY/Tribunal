@@ -6,7 +6,14 @@ import { AgentId, Mode, ModelSelection, RoundId } from "@/lib/types";
 // Suggestions only — the field is free-text, so any exact model ID your CLI
 // offers works (e.g. a newer Gemini or GPT variant). Blank = the CLI's own default.
 const MODEL_SUGGESTIONS: Record<AgentId, string[]> = {
-  claude: ["opus", "sonnet", "haiku"],
+  claude: [
+    "opus",
+    "claude-opus-4-8",
+    "sonnet",
+    "claude-sonnet-4-6",
+    "haiku",
+    "claude-haiku-4-5-20251001",
+  ],
   codex: ["gpt-5.5", "gpt-5.5-codex", "gpt-5", "gpt-5-codex", "gpt-5-mini", "o3"],
   gemini: [
     "gemini-3.1-pro",
