@@ -36,15 +36,18 @@ export function extractClaude(line: string): string {
   return "";
 }
 
-/** Gemini `-o stream-json`. Defensive across shapes. */
+/**
+ * Gemini `-o stream-json` emits newline-delimited JSON. The assistant's text
+ * arrives in incremental events: {type:"message", role:"assistant", content:"...", delta:true}.
+ * Everything else — init, the echoed user message (role:"user"), and the result/stats
+ * event — carries no assistant text and must be skipped.
+ */
 export function extractGemini(line: string): string {
   const o = tryParse(line);
   if (!o) return "";
-  if (typeof o.content === "string") return o.content;
-  if (typeof o.text === "string") return o.text;
-  if (typeof o.response === "string") return o.response;
-  const parts = o.candidates?.[0]?.content?.parts;
-  if (Array.isArray(parts)) return parts.map((p: any) => p.text ?? "").join("");
+  if (o.type === "message" && o.role === "assistant" && typeof o.content === "string") {
+    return o.content;
+  }
   return "";
 }
 

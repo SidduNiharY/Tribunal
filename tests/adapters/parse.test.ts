@@ -38,14 +38,19 @@ describe("extractClaude", () => {
 });
 
 describe("extractGemini", () => {
-  it("pulls text from a content event", () => {
-    expect(extractGemini(JSON.stringify({ type: "content", content: "abc" }))).toBe("abc");
+  it("pulls text from an assistant message event", () => {
+    const line = JSON.stringify({ type: "message", role: "assistant", content: "abc", delta: true });
+    expect(extractGemini(line)).toBe("abc");
   });
-  it("pulls text from candidates parts", () => {
-    const line = JSON.stringify({ candidates: [{ content: { parts: [{ text: "xyz" }] } }] });
-    expect(extractGemini(line)).toBe("xyz");
+  it("ignores the echoed user message", () => {
+    const line = JSON.stringify({ type: "message", role: "user", content: "my prompt" });
+    expect(extractGemini(line)).toBe("");
   });
-  it("ignores non-text", () => {
+  it("ignores init and result events", () => {
+    expect(extractGemini(JSON.stringify({ type: "init", model: "auto" }))).toBe("");
+    expect(extractGemini(JSON.stringify({ type: "result", status: "success" }))).toBe("");
+  });
+  it("ignores non-json", () => {
     expect(extractGemini("not json")).toBe("");
   });
 });
