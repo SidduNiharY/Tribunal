@@ -2,6 +2,13 @@
 import { spawn as nodeSpawn } from "node:child_process";
 import { SpawnLike } from "./types";
 
+// Default spawn: stdin is ignored (immediate EOF). Some CLIs probe stdin —
+// `codex exec` prints "Reading additional input from stdin..." and otherwise
+// blocks forever on an open pipe — so we close it. claude -p and gemini -p take
+// the prompt as an argument and don't read stdin, so this is safe for all three.
+const defaultSpawn: SpawnLike = (command, args) =>
+  nodeSpawn(command, args, { stdio: ["ignore", "pipe", "pipe"] }) as unknown as ReturnType<SpawnLike>;
+
 export interface RunCliOptions {
   command: string;
   args: string[];
@@ -12,7 +19,7 @@ export interface RunCliOptions {
 }
 
 export function runCli(opts: RunCliOptions): Promise<string> {
-  const spawnFn: SpawnLike = opts.spawnFn ?? (nodeSpawn as unknown as SpawnLike);
+  const spawnFn: SpawnLike = opts.spawnFn ?? defaultSpawn;
   const parse = opts.createParser();
   let full = "";
   return new Promise<string>((resolve, reject) => {
