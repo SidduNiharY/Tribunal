@@ -1,11 +1,20 @@
 // components/Header.tsx
 "use client";
+import { Fragment } from "react";
 import { AgentId, Mode, ModelSelection, RoundId } from "@/lib/types";
 
-const MODELS: Record<AgentId, string[]> = {
-  claude: ["opus", "sonnet"],
-  codex: ["gpt-5", "gpt-5-mini"],
-  gemini: ["gemini-2.5-pro", "gemini-2.5-flash"],
+// Suggestions only — the field is free-text, so any exact model ID your CLI
+// offers works (e.g. a newer Gemini or GPT variant). Blank = the CLI's own default.
+const MODEL_SUGGESTIONS: Record<AgentId, string[]> = {
+  claude: ["opus", "sonnet", "haiku"],
+  codex: ["gpt-5.5", "gpt-5.5-codex", "gpt-5", "gpt-5-codex", "gpt-5-mini", "o3"],
+  gemini: [
+    "gemini-3.1-pro",
+    "gemini-3-pro",
+    "gemini-2.5-pro",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+  ],
 };
 
 export function Header({
@@ -51,18 +60,22 @@ export function Header({
           ))}
         </div>
         {(["claude", "codex", "gemini"] as AgentId[]).map((a) => (
-          <select
-            key={a}
-            value={models[a] ?? MODELS[a][0]}
-            onChange={(e) => setModels({ ...models, [a]: e.target.value })}
-            className="bg-[var(--panel)] border border-[var(--panel-border)] rounded px-1.5 py-1 text-[11px]"
-          >
-            {MODELS[a].map((m) => (
-              <option key={m} value={m}>
-                {a}: {m}
-              </option>
-            ))}
-          </select>
+          <Fragment key={a}>
+            <input
+              list={`models-${a}`}
+              value={models[a] ?? ""}
+              onChange={(e) => setModels({ ...models, [a]: e.target.value })}
+              placeholder={`${a}: default`}
+              spellCheck={false}
+              title={`${a} model — type any exact model ID, or leave blank for the CLI default`}
+              className="bg-[var(--panel)] border border-[var(--panel-border)] rounded px-1.5 py-1 text-[11px] w-36"
+            />
+            <datalist id={`models-${a}`}>
+              {MODEL_SUGGESTIONS[a].map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+          </Fragment>
         ))}
         <select
           value={models.synthesizer}
