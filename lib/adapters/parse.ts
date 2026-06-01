@@ -1,0 +1,60 @@
+// lib/adapters/parse.ts
+
+/** Returns a stateful splitter that yields only complete lines, buffering the remainder. */
+export function lineSplitter(): (chunk: string) => string[] {
+  let buf = "";
+  return (chunk: string) => {
+    buf += chunk;
+    const parts = buf.split("\n");
+    buf = parts.pop() ?? "";
+    return parts.map((l) => l.trim()).filter(Boolean);
+  };
+}
+
+function tryParse(line: string): any | null {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+}
+
+/** Claude `--output-format stream-json --include-partial-messages`. */
+export function extractClaude(line: string): string {
+  const o = tryParse(line);
+  if (!o) return "";
+  if (o.type === "stream_event" && o.event?.type === "content_block_delta") {
+    return o.event.delta?.text ?? "";
+  }
+  if (o.type === "content_block_delta") return o.delta?.text ?? "";
+  if (o.type === "assistant" && Array.isArray(o.message?.content)) {
+    return o.message.content
+      .filter((c: any) => c.type === "text")
+      .map((c: any) => c.text)
+      .join("");
+  }
+  return "";
+}
+
+/** Gemini `-o stream-json`. Defensive across shapes. */
+export function extractGemini(line: string): string {
+  const o = tryParse(line);
+  if (!o) return "";
+  if (typeof o.content === "string") return o.content;
+  if (typeof o.text === "string") return o.text;
+  if (typeof o.response === "string") return o.response;
+  const parts = o.candidates?.[0]?.content?.parts;
+  if (Array.isArray(parts)) return parts.map((p: any) => p.text ?? "").join("");
+  return "";
+}
+
+const ANSI = /\x1b?\[[0-9;]*m/g;
+const CODEX_NOISE = /^(\[\d{4}-|workdir:|model:|provider:|approval:|sandbox:|tokens used|thinking)/i;
+
+/** Codex `exec` prints human-readable output; strip ANSI + known log lines. */
+export function cleanCodex(line: string): string {
+  const s = line.replace(ANSI, "").trim();
+  if (!s) return "";
+  if (CODEX_NOISE.test(s)) return "";
+  return s;
+}
