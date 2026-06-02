@@ -32,7 +32,7 @@ export default function Page() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col">
+    <main className="h-screen overflow-hidden flex flex-col">
       <Header
         mode={mode}
         setMode={setMode}

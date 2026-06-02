@@ -57,3 +57,29 @@ html, body {
   padding: 1.5px;
   border-radius: 12px;
 }
+
+/* ---------- markdown rendering (agent + verdict output) ---------- */
+.md { font-size: 13px; line-height: 1.6; color: var(--text); word-break: break-word; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md h1, .md h2, .md h3, .md h4, .md h5 { font-weight: 700; line-height: 1.3; margin: 0.8em 0 0.35em; color: #fff; }
+.md h1 { font-size: 1.25em; }
+.md h2 { font-size: 1.12em; }
+.md h3 { font-size: 1.04em; }
+.md h4, .md h5 { font-size: 1em; color: #d7d0e6; }
+.md p { margin: 0.45em 0; }
+.md ul, .md ol { margin: 0.45em 0; padding-left: 1.25em; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md li { margin: 0.15em 0; }
+.md a { color: var(--gemini-a); text-decoration: underline; }
+.md strong { color: #fff; font-weight: 700; }
+.md em { color: #e9c4b4; }
+.md code { background: #241d36; color: #f0b08a; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.88em; font-family: ui-monospace, Menlo, monospace; }
+.md pre { background: #0c0a14; border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0.6em 0; }
+.md pre code { background: none; color: inherit; padding: 0; font-size: 0.85em; }
+.md blockquote { border-left: 3px solid var(--panel-border); padding-left: 0.8em; margin: 0.5em 0; color: var(--muted); }
+.md table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.9em; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid var(--panel-border); padding: 4px 8px; text-align: left; }
+.md th { background: #1b1726; color: #fff; }
+.md hr { border: none; border-top: 1px solid var(--panel-border); margin: 0.8em 0; }

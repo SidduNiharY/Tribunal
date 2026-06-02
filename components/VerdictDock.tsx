@@ -2,6 +2,7 @@
 "use client";
 import { useState } from "react";
 import { Verdict, RoundId } from "@/lib/types";
+import { Markdown } from "./Markdown";
 
 export function VerdictDock({
   verdict,
@@ -78,7 +79,7 @@ export function VerdictDock({
                 </section>
                 <section>
                   <h4 className="text-white font-bold mb-1">Bottom line</h4>
-                  <p>{verdict.bottomLine}</p>
+                  <Markdown>{verdict.bottomLine}</Markdown>
                 </section>
               </div>
             )}
