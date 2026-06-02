@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const prompt: string = body.prompt ?? "";
   const mode: Mode = body.mode === "create" ? "create" : "research";
   const models: ModelSelection = { synthesizer: "claude", ...(body.models ?? {}) };
-  const timeoutMs = Number(process.env.DEBATE_TIMEOUT_MS ?? 180000);
+  const timeoutMs = Number(process.env.DEBATE_TIMEOUT_MS ?? 600000);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
